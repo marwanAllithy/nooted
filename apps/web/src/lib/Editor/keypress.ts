@@ -1,4 +1,11 @@
-import { onDelete, onEnter, onHeader, onSpace } from "./keybinds";
+import {
+  onDelete,
+  onEnter,
+  onHeader,
+  onLeft,
+  onRight,
+  onSpace,
+} from "./keybinds";
 import { getCaretPosition } from "../utils";
 import type Block from "./Block";
 import type React from "react";
@@ -36,16 +43,11 @@ export default function handleKeyDown({
     blocks,
     setBlocks,
     currLevel,
+    event,
   };
   console.log(event.key, currLevel);
   switch (event.key) {
-    case "Enter":
-      event.preventDefault();
-      onEnter({
-        ...inputs,
-      });
-      break;
-
+    // key movements
     case "ArrowUp":
       event.preventDefault();
       editor.moveFocusUp(
@@ -66,10 +68,28 @@ export default function handleKeyDown({
       );
       break;
 
+    case "ArrowLeft":
+      onLeft({
+        ...inputs,
+      });
+      break;
+
+    case "ArrowRight":
+      onRight({
+        ...inputs,
+      });
+      break;
     case "Backspace":
       onDelete({
         ...inputs,
-        event,
+      });
+      break;
+
+    // key presses
+    case "Enter":
+      event.preventDefault();
+      onEnter({
+        ...inputs,
       });
       break;
 

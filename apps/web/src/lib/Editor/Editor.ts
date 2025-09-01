@@ -57,7 +57,6 @@ export default class Editor {
     console.log("blocks after delete", updated);
   }
 
-  // ...existing code...
   changeBlockType(
     setBlocks: any,
     currLevel: number,
@@ -80,23 +79,8 @@ export default class Editor {
       return updatedBlocks;
     });
   }
-  /*...existing code...*/
-  // updateBlock(
-  //   blocks: Block[],
-  //   setBlocks: any,
-  //   currLevel: number,
-  //   text: string,
-  // ) {
-  //   setBlocks(() => {
-  //     const updatedBlocks = [...blocks];
-  //     updatedBlocks[currLevel].data.text = text as string;
-  //     return updatedBlocks;
-  //   });
-  // }
 
   // Movements
-
-  // TODO: Add right and left movements
 
   moveFocusUp(
     currLevel: number,

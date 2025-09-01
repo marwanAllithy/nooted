@@ -95,7 +95,6 @@ export function onDelete({
     return;
   }
 
-  // If at start of a bulletpoint, convert to normal text block (same level)
   if (
     cursorPosition === 0 &&
     blocks[currLevel]?.type === BlockType.BULLETPOINT
@@ -109,7 +108,6 @@ export function onDelete({
     return;
   }
 
-  // deleting an empty current block -> remove block
   if (cursorPosition === 0 && text === "") {
     event.preventDefault();
     editor.deleteBlock(blocks, setBlocks, currLevel);
@@ -119,26 +117,20 @@ export function onDelete({
     return;
   }
 
-  // merging current non-empty text into previous block
   if (cursorPosition === 0 && text !== "") {
-    // prevent browser from performing its default backspace merge/delete
     event.preventDefault();
 
-    // merge immutably: prevText + current text
     const prevText = (blocks[currLevel - 1]?.data?.text as string) ?? "";
     const mergedPrevText = prevText + text;
 
-    // create a new blocks array where previous block has merged text
     const newBlocks = blocks.map((b, i) =>
       i === currLevel - 1
         ? { ...b, data: { ...b.data, text: mergedPrevText } }
         : b,
     );
 
-    // delete current block (editor.deleteBlock will recompute levels and call setBlocks)
     editor.deleteBlock(newBlocks, setBlocks, currLevel);
 
-    // focus previous and restore caret at end of previous (use timeout to let React apply updates)
     setTimeout(() => {
       inputRefs?.current[currLevel - 1]?.focus();
       setCaretPosition(inputRefs.current[currLevel - 1], prevBlockLength);
@@ -174,25 +166,21 @@ export function onSpace({
   currLevel,
   event,
 }: Inputs) {
-  // Determine syntax token (at the very start) and remainder using regex
   const raw = currentInputText ?? "";
   const match = raw.match(/^\s*(#{1,6}|-)\s*/);
   if (!match) {
-    // not a recognized syntax, let the browser insert the space normally
     return;
   }
   const syntax = match[1];
-  const removedPrefixLen = match[0].length; // exact number of chars removed from start
+  const removedPrefixLen = match[0].length;
   const remainder = raw.slice(removedPrefixLen);
 
   if (!validSytax.includes(syntax)) {
     return;
   }
 
-  // stop the normal space from being inserted; we'll rewrite the text
   event?.preventDefault?.();
 
-  // Map syntax to a block type
   let targetType: BlockType | undefined;
   if (syntax === "-") {
     targetType = BlockType.BULLETPOINT;
@@ -203,28 +191,45 @@ export function onSpace({
     return;
   }
 
-  // Compute caret position before we mutate DOM/state
   const oldRef = inputRefs?.current?.[currLevel] ?? null;
   const prevCaret = getCaretPosition(oldRef);
-
   const sanitized = sanitize(remainder) as string;
-
-  // Apply type and set text to the remainder (syntax removed)
   editor.changeBlockType(setBlocks, currLevel, targetType, sanitized);
 
-  // Immediately reflect the change in the contentEditable and restore caret
-  // so the UI updates without needing another keypress
   setTimeout(() => {
     const newRef = inputRefs?.current?.[currLevel] ?? null;
     if (!newRef) return;
     newRef.focus();
-    // update visible text now to avoid flicker/stale token
     if (newRef.innerText !== sanitized) newRef.innerText = sanitized;
-    // place caret accounting for removed syntax + optional space
     const newCaret = Math.max(
       0,
       Math.min(prevCaret - removedPrefixLen, sanitized.length),
     );
     setCaretPosition(newRef, newCaret);
   }, 0);
+}
+
+export function onLeft({ inputRefs, currLevel, event, blocks }: Inputs) {
+  // check if cursor is at the start of the line
+  const cursorPosition = getCaretPosition(inputRefs.current[currLevel]);
+  if (cursorPosition === 0 && blocks[currLevel - 1]) {
+    const prevBlockLength = blocks[currLevel - 1].data.text.length;
+    event.preventDefault();
+    setCaretPosition(inputRefs.current[currLevel - 1], prevBlockLength);
+  }
+}
+export function onRight({
+  currentInputText,
+  inputRefs,
+  currLevel,
+  event,
+}: Inputs) {
+  const currentTextLength: number = sanitize(currentInputText).length;
+  const cursorPosition = getCaretPosition(inputRefs.current[currLevel]);
+
+  // check if cursor is at the start of the line
+  if (cursorPosition === currentTextLength) {
+    event.preventDefault();
+    setCaretPosition(inputRefs.current[currLevel + 1], 0);
+  }
 }
