@@ -1,0 +1,68 @@
+stages:
+	- sast
+
+variables:
+	# Use a Node image that matches your project's node version
+	NODE_IMAGE: node:20-bullseye
+
+.sast_base: &sast_base
+	image: $NODE_IMAGE
+	stage: sast
+	before_script:
+		- export CI=true
+		- corepack enable
+		- corepack prepare pnpm@latest --activate
+		- pnpm install --frozen-lockfile --reporter=silent
+
+sast:scan:npm_audit:
+	<<: *sast_base
+	script:
+		- echo "Running npm audit..."
+		- pnpm audit --audit-level=moderate || true
+	artifacts:
+		when: always
+		reports:
+			sast: audit-report.json
+		paths:
+			- audit-report.json
+
+sast:scan:eslint:
+	<<: *sast_base
+	script:
+		- echo "Running ESLint security-related rules (if configured)"
+		- pnpm exec eslint "src/**/*.{js,ts,tsx}" -f json -o eslint-report.json || true
+	artifacts:
+		when: always
+		paths:
+			- eslint-report.json
+
+# Optional: run Semgrep if a .semgrep.yml is present
+sast:scan:semgrep:
+	<<: *sast_base
+	rules:
+		- exists: .semgrep.yml
+	script:
+		- echo "Running Semgrep (if configured)"
+		- pnpm exec semgrep --config .semgrep.yml --json --output semgrep-report.json || true
+	artifacts:
+		when: always
+		paths:
+			- semgrep-report.json
+
+# Aggregate job (reports) — collects artifacts
+sast:collect:
+	image: alpine:latest
+	stage: sast
+	dependencies:
+		- sast:scan:npm_audit
+		- sast:scan:eslint
+		- sast:scan:semgrep
+	script:
+		- echo "SAST scans completed"
+	artifacts:
+		when: always
+		paths:
+			- audit-report.json
+			- eslint-report.json
+			- semgrep-report.json
+

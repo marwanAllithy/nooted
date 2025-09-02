@@ -8,6 +8,7 @@ export enum BlockType {
   H4 = "h4",
   H5 = "h5",
   H6 = "h6",
+  COLUMN = "column",
   BULLETPOINT = "bulletpoint",
   NUMBEREDLIST = "numberedlist",
   DIVIDER = "divider",

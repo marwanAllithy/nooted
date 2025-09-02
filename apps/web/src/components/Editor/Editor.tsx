@@ -55,7 +55,7 @@ export default function EditorComponent() {
     saveBlocksFileDebounced(currentFilePath, { blocks });
   }, [blocks, currentFilePath]);
 
-  function EditorInner() {
+  function Editor() {
     const {
       dragging,
       draggingFrom,
@@ -66,7 +66,7 @@ export default function EditorComponent() {
       onHandlePointerDown,
     } = useDragDrop();
     return (
-      <div id="editor" className="p-6 bg-black text-white">
+      <div id="editor" className="bg-black p-6 text-white">
         {blocks.map((block, index) => {
           const showBefore = dragging && dragOverIndex === index;
           const isDraggingItem = dragging && draggingFrom === index;
@@ -133,7 +133,7 @@ export default function EditorComponent() {
       title="Editor"
     >
       <DragDropProvider inputRefs={inputRefs} setBlocks={setBlocks}>
-        <EditorInner />
+        <Editor />
       </DragDropProvider>
     </EditorLayout>
   );
