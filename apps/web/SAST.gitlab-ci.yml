@@ -2,7 +2,6 @@ stages:
 	- sast
 
 variables:
-	# Use a Node image that matches your project's node version
 	NODE_IMAGE: node:20-bullseye
 
 .sast_base: &sast_base
@@ -30,7 +29,7 @@ sast:scan:eslint:
 	<<: *sast_base
 	script:
 		- echo "Running ESLint security-related rules (if configured)"
-		- pnpm exec eslint "src/**/*.{js,ts,tsx}" -f json -o eslint-report.json || true
+		- pnpm exec eslint 'src/**/*.{js,ts,tsx}' -f json -o eslint-report.json || true
 	artifacts:
 		when: always
 		paths:
@@ -58,7 +57,8 @@ sast:scan:trivy:
 		- trivy fs --no-progress --format json --output trivy-report.json . || true
 	artifacts:
 		when: always
-		reports:
+				pnpm install --frozen-lockfile
+		pnpm outdated --json > outdated-report.json:
 			sast: trivy-report.json
 		paths:
 			- trivy-report.json
