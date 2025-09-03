@@ -57,8 +57,7 @@ sast:scan:trivy:
 		- trivy fs --no-progress --format json --output trivy-report.json . || true
 	artifacts:
 		when: always
-				pnpm install --frozen-lockfile
-		pnpm outdated --json > outdated-report.json:
+		reports:
 			sast: trivy-report.json
 		paths:
 			- trivy-report.json
