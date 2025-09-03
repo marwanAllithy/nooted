@@ -11,7 +11,11 @@ sast:scan:trivy:
     - echo "Running Trivy filesystem scan..."
     - trivy fs --no-progress --format json --output trivy-report.json .
     - trivy fs --no-progress --output trivy-summary.txt .
-    - trivy fs --no-progress --format template --template "@contrib/html.tpl" --output trivy-report.html .
+    - |
+      # download Trivy contrib HTML template and render report
+      curl -fsSL -o /tmp/trivy-html.tpl \
+        https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl || true
+    - trivy fs --no-progress --format template --template-file /tmp/trivy-html.tpl --output trivy-report.html . || true
   artifacts:
     when: always
     reports:
