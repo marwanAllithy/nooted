@@ -16,6 +16,14 @@ sast:scan:trivy:
       curl -fsSL -o /tmp/trivy-html.tpl \
         https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl || true
     - trivy fs --no-progress --format template --template-file /tmp/trivy-html.tpl --output trivy-report.html . || true
+    - |
+      # if trivy-report.html wasn't created, make a simple HTML wrapper around the plain-text summary
+      if [ ! -f trivy-report.html ] && [ -f trivy-summary.txt ]; then
+        echo "Generating fallback trivy-report.html from trivy-summary.txt"
+        printf '%s\n' "<html><head><meta charset=\"utf-8\"></head><body><pre>" > trivy-report.html
+        sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' trivy-summary.txt >> trivy-report.html || true
+        printf '%s\n' "</pre></body></html>" >> trivy-report.html || true
+      fi
   artifacts:
     when: always
     reports:
