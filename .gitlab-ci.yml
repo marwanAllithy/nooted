@@ -1,4 +1,2 @@
 include:
   - local: "apps/web/SAST.gitlab-ci.yml"
-  # - local: 'apps/backend/.gitlab-ci.yml'
-  # - local: 'apps/worker/.gitlab-ci.yml'
