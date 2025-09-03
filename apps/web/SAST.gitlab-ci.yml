@@ -87,6 +87,8 @@ sast:process:
 # GitLab Pages to serve HTML report
 pages:
   stage: pages
+  dependencies:
+    - sast:process
   script:
     - mkdir -p public
     - cp trivy-report.html public/index.html
