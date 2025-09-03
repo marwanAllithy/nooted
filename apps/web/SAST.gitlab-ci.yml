@@ -10,6 +10,7 @@ sast:scan:trivy:
   script:
     - echo "Running Trivy filesystem scan..."
     - trivy fs --no-progress --format json --output trivy-report.json .
+    - trivy fs --no-progress --format sarif --output trivy-report.sarif . || true
     - trivy fs --no-progress --output trivy-summary.txt .
     - |
       # download Trivy contrib HTML template and render report
@@ -27,8 +28,9 @@ sast:scan:trivy:
   artifacts:
     when: always
     reports:
-      sast: trivy-report.json
+      sast: trivy-report.sarif
     paths:
+      - trivy-report.sarif
       - trivy-report.json
       - trivy-summary.txt
       - trivy-report.html
