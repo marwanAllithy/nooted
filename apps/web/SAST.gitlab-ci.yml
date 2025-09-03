@@ -1,6 +1,9 @@
 stages:
 	- sast
 
+stages:
+	- sast
+
 variables:
 	NODE_IMAGE: node:20-bullseye
 
@@ -63,44 +66,36 @@ sast:scan:trivy:
 			- trivy-report.json
 
 # Outdated packages report (pnpm)
-sast:scan:outdated:
+				- pnpm exec eslint 'src/**/*.{js,ts,tsx}' -f json -o eslint-report.json || true
 	<<: *sast_base
 	script:
 		- echo "Checking for outdated packages (pnpm)..."
 		- pnpm outdated --json > outdated-report.json || true
 	artifacts:
-		stages:
-			- sast
+		when: always
+		paths:
+			- outdated-report.json
 
-		variables:
-			NODE_IMAGE: node:20-bullseye
-
-		.sast_base: &sast_base
-			image: $NODE_IMAGE
-			stage: sast
-			before_script:
-				- export CI=true
-				- corepack enable
-				- corepack prepare pnpm@latest --activate
-				- pnpm install --frozen-lockfile --reporter=silent
-
-		sast:scan:npm_audit:
-			<<: *sast_base
-			script:
-				- echo "Running npm audit..."
-				- pnpm audit --audit-level=moderate || true
-			artifacts:
-				when: always
-				reports:
-					sast: audit-report.json
-				paths:
-					- audit-report.json
-
-		sast:scan:eslint:
-			<<: *sast_base
-			script:
-				- echo "Running ESLint security-related rules (if configured)"
-				- pnpm exec eslint 'src/**/*.{js,ts,tsx}' -f json -o eslint-report.json || true
+# Aggregate job (reports) — collects artifacts
+sast:collect:
+	image: alpine:latest
+	stage: sast
+	dependencies:
+		- sast:scan:npm_audit
+		- sast:scan:eslint
+		- sast:scan:semgrep
+		- sast:scan:trivy
+		- sast:scan:outdated
+	script:
+		- echo "SAST scans completed"
+	artifacts:
+		when: always
+		paths:
+			- audit-report.json
+			- eslint-report.json
+			- semgrep-report.json
+			- trivy-report.json
+			- outdated-report.json
 			artifacts:
 				when: always
 				paths:
