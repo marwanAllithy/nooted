@@ -49,6 +49,31 @@ sast:scan:semgrep:
 		paths:
 			- semgrep-report.json
 
+# Trivy filesystem scan for vulnerabilities
+sast:scan:trivy:
+	image: aquasec/trivy:latest
+	stage: sast
+	script:
+		- echo "Running Trivy filesystem scan (vulnerabilities)..."
+		- trivy fs --no-progress --format json --output trivy-report.json . || true
+	artifacts:
+		when: always
+		reports:
+			sast: trivy-report.json
+		paths:
+			- trivy-report.json
+
+# Outdated packages report (pnpm)
+sast:scan:outdated:
+	<<: *sast_base
+	script:
+		- echo "Checking for outdated packages (pnpm)..."
+		- pnpm outdated --json > outdated-report.json || true
+	artifacts:
+		when: always
+		paths:
+			- outdated-report.json
+
 # Aggregate job (reports) — collects artifacts
 sast:collect:
 	image: alpine:latest
@@ -57,6 +82,8 @@ sast:collect:
 		- sast:scan:npm_audit
 		- sast:scan:eslint
 		- sast:scan:semgrep
+		- sast:scan:trivy
+		- sast:scan:outdated
 	script:
 		- echo "SAST scans completed"
 	artifacts:
@@ -65,4 +92,6 @@ sast:collect:
 			- audit-report.json
 			- eslint-report.json
 			- semgrep-report.json
+			- trivy-report.json
+			- outdated-report.json
 
