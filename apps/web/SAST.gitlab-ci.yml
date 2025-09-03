@@ -3,7 +3,9 @@ stages:
 
 # Minimal Trivy-only SAST job
 sast:scan:trivy:
-  image: aquasec/trivy:latest
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
   stage: sast
   script:
     - echo "Running Trivy filesystem scan..."
