@@ -1,7 +1,8 @@
 stages:
   - sast
+  - pages
 
-# Minimal Trivy-only SAST job
+# Trivy SAST scan
 sast:scan:trivy:
   image:
     name: aquasec/trivy:latest
@@ -9,16 +10,17 @@ sast:scan:trivy:
   stage: sast
   script:
     - echo "Running Trivy filesystem scan..."
+    # Generate JSON, SARIF, plain-text, HTML reports
     - trivy fs --no-progress --format json --output trivy-report.json .
     - trivy fs --no-progress --format sarif --output trivy-report.sarif . || true
     - trivy fs --no-progress --output trivy-summary.txt .
     - |
-      # download Trivy contrib HTML template and render report
+      # download Trivy HTML template
       curl -fsSL -o /tmp/trivy-html.tpl \
         https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl || true
     - trivy fs --no-progress --format template --template-file /tmp/trivy-html.tpl --output trivy-report.html . || true
     - |
-      # if trivy-report.html wasn't created, make a simple HTML wrapper around the plain-text summary
+      # fallback HTML if template fails
       if [ ! -f trivy-report.html ] && [ -f trivy-summary.txt ]; then
         echo "Generating fallback trivy-report.html from trivy-summary.txt"
         printf '%s\n' "<html><head><meta charset=\"utf-8\"></head><body><pre>" > trivy-report.html
@@ -28,9 +30,21 @@ sast:scan:trivy:
   artifacts:
     when: always
     reports:
-      sast: trivy-report.sarif
+      sast: trivy-report.sarif # SARIF renders in GitLab SAST UI
     paths:
       - trivy-report.sarif
       - trivy-report.json
       - trivy-summary.txt
       - trivy-report.html
+
+# GitLab Pages to serve HTML report
+pages:
+  stage: pages
+  script:
+    - mkdir -p public
+    - cp trivy-report.html public/index.html
+  artifacts:
+    paths:
+      - public
+  only:
+    - main # or your default branch
