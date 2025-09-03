@@ -13,7 +13,7 @@ sast:scan:trivy:
     - trivy fs --no-progress --output trivy-summary.txt .
     - echo "---- Trivy JSON output (trivy-report.json) ----"
     - cat trivy-report.json || true
-    - cat trivy-summery.txt || true
+    - cat trivy-summary.txt || true
   artifacts:
     when: always
     paths:
