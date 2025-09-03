@@ -1,7 +1,5 @@
 stages:
   - sast
-  - sast-post
-  - pages
 
 # Trivy SAST scan
 sast:scan:trivy:
@@ -11,87 +9,13 @@ sast:scan:trivy:
   stage: sast
   script:
     - echo "Running Trivy filesystem scan..."
-    # Generate JSON, SARIF, plain-text, HTML reports
     - trivy fs --no-progress --format json --output trivy-report.json .
-    - trivy fs --no-progress --format sarif --output trivy-report.sarif . || true
     - trivy fs --no-progress --output trivy-summary.txt .
-    - |
-      # download Trivy HTML template
-      curl -fsSL -o /tmp/trivy-html.tpl \
-        https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl || true
-    - trivy fs --no-progress --format template --template-file /tmp/trivy-html.tpl --output trivy-report.html . || true
-    - |
-      # fallback HTML if template fails
-      if [ ! -f trivy-report.html ] && [ -f trivy-summary.txt ]; then
-        echo "Generating fallback trivy-report.html from trivy-summary.txt"
-        printf '%s\n' "<html><head><meta charset=\"utf-8\"></head><body><pre>" > trivy-report.html
-        sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' trivy-summary.txt >> trivy-report.html || true
-        printf '%s\n' "</pre></body></html>" >> trivy-report.html || true
-      fi
+    - echo "---- Trivy JSON output (trivy-report.json) ----"
+    - cat trivy-report.json || true
   artifacts:
     when: always
-    reports:
-      sast: trivy-report.sarif # SARIF renders in GitLab SAST UI
     paths:
-      - trivy-report.sarif
       - trivy-report.json
       - trivy-summary.txt
-      - trivy-report.html
-
-# Normalize SARIF so GitLab can parse findings reliably
-sast:process:
-  image: python:3.11-slim
-  stage: sast-post
-  dependencies:
-    - sast:scan:trivy
-  script:
-    - echo "Normalizing trivy SARIF for GitLab"
-    - |
-      python3 - <<'PY'
-      import json,sys
-      p='trivy-report.sarif'
-      try:
-          data=json.load(open(p))
-      except Exception as e:
-          print('failed to load sarif',e)
-          sys.exit(0)
-      runs=data.get('runs') or []
-      has_results=False
-      for r in runs:
-          if r.get('results'):
-              has_results=True
-              break
-      if has_results:
-          print('SARIF already has runs with results')
-          json.dump(data, open(p,'w'), indent=2)
-          sys.exit(0)
-      results = data.get('results', [])
-      tool = data.get('tool') or {'driver': {'name': 'Trivy Vulnerability Scanner', 'informationUri': 'https://github.com/aquasecurity/trivy'}}
-      run = {'tool': tool, 'results': results}
-      out = {
-          '$schema': data.get('$schema', 'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json'),
-          'version': data.get('version', '2.1.0'),
-          'runs': [run]
-      }
-      json.dump(out, open(p,'w'), indent=2)
-      print('Normalized SARIF written to', p)
-      PY
-  artifacts:
-    when: always
-    reports:
-      sast: trivy-report.sarif
-    paths:
-      - trivy-report.sarif
-      - trivy-report.html
-
-# GitLab Pages to serve HTML report
-pages:
-  stage: pages
-  script:
-    - mkdir -p public
-    - cp trivy-report.html public/index.html
-  artifacts:
-    paths:
-      - public
-  only:
-    - main # or your default branch
+# removed SARIF/HTML processing and Pages — we only produce JSON + TXT and print JSON to job log
