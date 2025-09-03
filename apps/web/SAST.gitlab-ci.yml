@@ -1,5 +1,6 @@
 stages:
   - sast
+  - sast-post
   - pages
 
 # Trivy SAST scan
@@ -40,7 +41,7 @@ sast:scan:trivy:
 # Normalize SARIF so GitLab can parse findings reliably
 sast:process:
   image: python:3.11-slim
-  stage: sast
+  stage: sast-post
   dependencies:
     - sast:scan:trivy
   script:
@@ -81,6 +82,7 @@ sast:process:
       sast: trivy-report.sarif
     paths:
       - trivy-report.sarif
+      - trivy-report.html
 
 # GitLab Pages to serve HTML report
 pages:
