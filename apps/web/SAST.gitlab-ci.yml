@@ -37,6 +37,51 @@ sast:scan:trivy:
       - trivy-summary.txt
       - trivy-report.html
 
+# Normalize SARIF so GitLab can parse findings reliably
+sast:process:
+  image: python:3.11-slim
+  stage: sast
+  dependencies:
+    - sast:scan:trivy
+  script:
+    - echo "Normalizing trivy SARIF for GitLab"
+    - |
+      python3 - <<'PY'
+      import json,sys
+      p='trivy-report.sarif'
+      try:
+          data=json.load(open(p))
+      except Exception as e:
+          print('failed to load sarif',e)
+          sys.exit(0)
+      runs=data.get('runs') or []
+      has_results=False
+      for r in runs:
+          if r.get('results'):
+              has_results=True
+              break
+      if has_results:
+          print('SARIF already has runs with results')
+          json.dump(data, open(p,'w'), indent=2)
+          sys.exit(0)
+      results = data.get('results', [])
+      tool = data.get('tool') or {'driver': {'name': 'Trivy Vulnerability Scanner', 'informationUri': 'https://github.com/aquasecurity/trivy'}}
+      run = {'tool': tool, 'results': results}
+      out = {
+          '$schema': data.get('$schema', 'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json'),
+          'version': data.get('version', '2.1.0'),
+          'runs': [run]
+      }
+      json.dump(out, open(p,'w'), indent=2)
+      print('Normalized SARIF written to', p)
+      PY
+  artifacts:
+    when: always
+    reports:
+      sast: trivy-report.sarif
+    paths:
+      - trivy-report.sarif
+
 # GitLab Pages to serve HTML report
 pages:
   stage: pages
