@@ -1,2 +1,25 @@
-include:
-  - local: "apps/web/SAST.gitlab-ci.yml"
+stages:
+  - sast
+
+# Trivy SAST scan
+sast:scan:trivy:
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  stage: sast
+  script:
+    - echo "Running Trivy filesystem scan..."
+    - trivy fs --no-progress --format json --output trivy-report.json .
+    - trivy fs --no-progress --output trivy-summary.txt .
+    - echo "---- Trivy JSON output (trivy-report.json) ----"
+    - cat trivy-report.json || true
+    - cat trivy-summary.txt || true
+  artifacts:
+    when: always
+    paths:
+      - trivy-report.json
+      - trivy-summary.txt
+# removed SARIF/HTML processing and Pages — we only produce JSON + TXT and print JSON to job log
+
+# include:
+#   - local: "apps/web/SAST.gitlab-ci.yml"
