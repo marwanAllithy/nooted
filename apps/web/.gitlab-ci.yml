@@ -7,12 +7,12 @@ build:react:
   before_script:
     - corepack enable
     - corepack prepare pnpm@latest --activate
-  # Install only the web app's dependencies from the workspace root
-  - pnpm install --filter ./apps/web --frozen-lockfile
+    # Install only the web app's dependencies from the workspace root
+    - pnpm install --filter ./apps/web --frozen-lockfile
   script:
     - echo "Building React app..."
-  # Build only the web app package and tee all output to artifact.txt
-  - pnpm --filter ./apps/web run build | tee artifact.txt
+    # Build only the web app package and tee all output to artifact.txt
+    - pnpm --filter ./apps/web run build | tee artifact.txt
   artifacts:
     when: always
     paths:
