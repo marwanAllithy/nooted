@@ -19,3 +19,5 @@ sast:scan:trivy:
     paths:
       # - trivy-report.json
       - trivy-summary.txt
+include:
+  - local: "apps/web/.gitlab-ci.yml"

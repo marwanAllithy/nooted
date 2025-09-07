@@ -1,0 +1,17 @@
+stages:
+  - build
+
+build:react:
+  image: node:20-bullseye
+  stage: build
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@latest --activate
+    - pnpm install --frozen-lockfile
+  script:
+    - echo "Building React app..."
+    - pnpm build | tee artifact.txt
+  artifacts:
+    when: always
+    paths:
+      - artifact.txt
