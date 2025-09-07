@@ -1,16 +1,15 @@
-stages:
-  - build
-
 build:react:
   image: node:20-bullseye
   stage: build
   before_script:
     - corepack enable
     - corepack prepare pnpm@latest --activate
-    - pnpm install --frozen-lockfile
+  # Install only the web app's dependencies within the workspace
+  - pnpm -C apps/web install --filter . --frozen-lockfile
   script:
     - echo "Building React app..."
-    - pnpm build | tee artifact.txt
+  # Build only the web app package and tee all output to artifact.txt
+  - pnpm -C apps/web run build | tee artifact.txt
   artifacts:
     when: always
     paths:
