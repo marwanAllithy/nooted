@@ -1,7 +1,8 @@
 stages:
   - sast
+  - build
 include:
-  - local: 'apps/web/.gitlab-ci.yml'
+  - local: "apps/web/.gitlab-ci.yml"
 # Trivy SAST scan
 sast:scan:trivy:
   image:
