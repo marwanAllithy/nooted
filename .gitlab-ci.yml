@@ -1,6 +1,7 @@
 stages:
   - sast
-
+include:
+  - local: 'apps/web/.gitlab-ci.yml'
 # Trivy SAST scan
 sast:scan:trivy:
   image:
@@ -19,5 +20,3 @@ sast:scan:trivy:
     paths:
       # - trivy-report.json
       - trivy-summary.txt
-include:
-  - local: "apps/web/.gitlab-ci.yml"
